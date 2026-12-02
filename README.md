@@ -16,7 +16,7 @@ The application accepts a road image or video, applies a sequence of image-proce
 - Intermediate views: grayscale, blurred image, Canny edges, ROI mask and masked edges.
 - Three honest outcomes: both lane boundaries, one boundary, or no clear boundary.
 - Download processed image and video.
-- Automated tests for core image processing and parameter validation.
+- Robust slope/intercept outlier filtering for candidate line segments.\n- Automated tests for core image processing, outlier filtering and parameter validation.
 
 ## Technology
 
@@ -104,7 +104,7 @@ Streamlit prints a local URL (usually `http://localhost:8501`). Open it in your 
 4. **Canny edge detection:** default lower and upper thresholds are 50 and 150.
 5. **Region of Interest (ROI):** applies a trapezoidal mask to focus on the likely road region.
 6. **Probabilistic Hough transform:** `cv2.HoughLinesP` extracts candidate line segments from the masked edge image.
-7. **Lane classification and fitting:** segments are filtered by slope; negative-slope candidates are grouped as left and positive-slope candidates as right. Segment lengths are used as weights when fitting representative lines, which are extrapolated through the selected road region.
+7. **Lane classification and fitting:** segments are filtered by slope; negative-slope candidates are grouped as left and positive-slope candidates as right. A median/MAD-based outlier filter reduces the influence of unrelated segments, then segment lengths weight the representative line fit. The fitted lines are extrapolated through the selected road region.
 8. **Overlay and status:** fitted boundaries are drawn in green and blended with the original image. The status reflects whether zero, one or two boundaries were fitted.
 
 ### Default parameters
@@ -139,7 +139,7 @@ The test suite uses generated synthetic images and does not require you to downl
 - The algorithm assumes visible lane markings and a reasonably forward-facing camera.
 - Shadows, glare, worn markings, road repairs, curves, intersections, rain, night scenes and unusual camera angles may cause missed or incorrect lines.
 - The fixed trapezoidal ROI may need adjustment for different camera positions.
-- Slope-based straight-line fitting does not model curved lanes or complex road geometry.
+- Slope-based straight-line fitting does not model curved lanes or complex road geometry. Robust outlier filtering reduces some false candidates but does not guarantee lane accuracy.
 - Video processing is frame-by-frame and does not use temporal tracking or smoothing.
 - No labelled dataset evaluation or safety validation is included.
 
