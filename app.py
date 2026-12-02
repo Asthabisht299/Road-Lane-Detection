@@ -58,9 +58,13 @@ with image_tab:
     if uploaded_image is not None:
         image_bytes = uploaded_image.getvalue()
         image_key = hashlib.sha256(image_bytes).hexdigest()
-        if st.session_state.get("lane_image_key") != image_key:
+        image_signature = (
+            image_key, low, high, blur, roi_top,
+            hough_threshold, min_line_length, max_line_gap,
+        )
+        if st.session_state.get("lane_image_signature") != image_signature:
             st.session_state.pop("lane_result", None)
-            st.session_state["lane_image_key"] = image_key
+            st.session_state["lane_image_signature"] = image_signature
         raw = np.frombuffer(image_bytes, dtype=np.uint8)
         image = cv2.imdecode(raw, cv2.IMREAD_COLOR)
         if image is None:
@@ -110,10 +114,14 @@ with video_tab:
     if uploaded_video is not None:
         video_bytes = uploaded_video.getvalue()
         video_key = hashlib.sha256(video_bytes).hexdigest()
-        if st.session_state.get("video_source_key") != video_key:
+        video_signature = (
+            video_key, low, high, blur, roi_top,
+            hough_threshold, min_line_length, max_line_gap,
+        )
+        if st.session_state.get("video_signature") != video_signature:
             st.session_state.pop("processed_video", None)
             st.session_state.pop("processed_video_meta", None)
-            st.session_state["video_source_key"] = video_key
+            st.session_state["video_signature"] = video_signature
         st.video(video_bytes)
         if st.button("Process video", type="primary", key="process_video"):
             suffix = Path(uploaded_video.name).suffix.lower() or ".mp4"
