@@ -43,10 +43,14 @@ class LaneConfig:
             raise ValueError("Canny thresholds must satisfy 0 <= lower < upper <= 255.")
         if self.blur_kernel < 1 or self.blur_kernel % 2 == 0:
             raise ValueError("Gaussian blur kernel must be a positive odd integer.")
+        if isinstance(self.roi_top, bool) or not isinstance(self.roi_top, (int, float, np.integer, np.floating)):
+            raise ValueError("ROI top must be a finite number between 0.1 and 0.95.")
         if not np.isfinite(self.roi_top) or not (0.1 <= self.roi_top <= 0.95):
             raise ValueError("ROI top must be a finite number between 0.1 and 0.95.")
         if self.hough_threshold < 1 or self.min_line_length < 1 or self.max_line_gap < 0:
             raise ValueError("Hough threshold and minimum line length must be positive; gap cannot be negative.")
+        if isinstance(self.overlay_alpha, bool) or not isinstance(self.overlay_alpha, (int, float, np.integer, np.floating)):
+            raise ValueError("Overlay alpha must be a finite number between 0 and 1.")
         if not np.isfinite(self.overlay_alpha) or not (0.0 <= self.overlay_alpha <= 1.0):
             raise ValueError("Overlay alpha must be a finite number between 0 and 1.")
 
@@ -200,8 +204,8 @@ def process_video(
     """
     cfg = config or LaneConfig()
     cfg.validate()
-    if max_width < 2:
-        raise ValueError("Maximum output width must be at least 2 pixels.")
+    if isinstance(max_width, bool) or not isinstance(max_width, (int, np.integer)) or max_width < 2:
+        raise ValueError("Maximum output width must be an integer of at least 2 pixels.")
 
     capture = cv2.VideoCapture(str(input_path))
     if not capture.isOpened():
