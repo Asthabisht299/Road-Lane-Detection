@@ -38,17 +38,20 @@ Road-Lane-Detection/
 ├── README.md
 ├── REPORT.md
 ├── .gitignore
+├── .github/
+│   └── workflows/
+│       └── tests.yml
 ├── assets/
 │   └── README.md
 ├── docs/
-│   └── .gitkeep
+│   └── README.md
 ├── output/
 │   └── .gitkeep
 └── tests/
     └── test_lane_detection.py
 ```
 
-The editable report and presentation can be added under `docs/` after the student has supplied their verified personal details and genuine screenshots/results.
+The report draft is intentionally kept separate from this implementation update. Editable DOCX and PPTX deliverables can be prepared later using verified personal details and genuine screenshots/results.
 
 ## Setup on Windows (PowerShell)
 
@@ -68,7 +71,7 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 .\.venv\Scripts\Activate.ps1
 ```
 
-If the `py -3.10` launcher is unavailable, install Python 3.10 or later and use `python -m venv .venv`.
+If the `py -3.10` launcher is unavailable, use an installed supported Python version with `python -m venv .venv`. The project has been configured for Python 3.10 and newer; a recent Python release is recommended.
 
 ## Run the application
 
@@ -122,7 +125,14 @@ Streamlit prints a local URL (usually `http://localhost:8501`). Open it in your 
 python -m pytest -q
 ```
 
-The test suite uses synthetic images and checks result dimensions, intermediate outputs, grayscale input, invalid input, threshold/kernel validation and ROI mask values. A passing unit test does not establish real-world detection accuracy. Record actual test output and screenshots from your own machine in the academic submission.
+The test suite uses generated synthetic images and does not require you to download a dataset. It checks output dimensions and intermediate stages, grayscale/BGRA input, invalid images and configuration values, ROI geometry, honest empty-frame status, and invalid video inputs. A passing unit test does not establish real-world detection accuracy. Record actual test output and screenshots from your own machine in the academic submission.
+
+## Troubleshooting
+
+- If `pytest` or `streamlit` is not recognised in PowerShell, use the module commands shown above: `python -m pytest -q` and `python -m streamlit run app.py`.
+- If a virtual environment is active, confirm that `python --version` and `python -m pip --version` point to that environment.
+- If a video cannot be opened or exported, try MP4 and check that the local OpenCV build supports the input/output codecs.
+- If no lane is detected, try a clear forward-facing road image and adjust the ROI and Canny/Hough settings. A no-detection result is a valid outcome.
 
 ## Limitations
 
