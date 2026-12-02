@@ -1,6 +1,7 @@
 """Streamlit UI for image and video road-lane detection."""
 from __future__ import annotations
 
+import hashlib
 import tempfile
 from pathlib import Path
 
@@ -55,7 +56,12 @@ image_tab, video_tab, about_tab = st.tabs(["🖼️ Image detection", "🎞️ V
 with image_tab:
     uploaded_image = st.file_uploader("Upload a road image", type=["jpg", "jpeg", "png"], key="road_image")
     if uploaded_image is not None:
-        raw = np.frombuffer(uploaded_image.getvalue(), dtype=np.uint8)
+        image_bytes = uploaded_image.getvalue()
+        image_key = hashlib.sha256(image_bytes).hexdigest()
+        if st.session_state.get("lane_image_key") != image_key:
+            st.session_state.pop("lane_result", None)
+            st.session_state["lane_image_key"] = image_key
+        raw = np.frombuffer(image_bytes, dtype=np.uint8)
         image = cv2.imdecode(raw, cv2.IMREAD_COLOR)
         if image is None:
             st.error("This image could not be decoded. Please try another JPG or PNG file.")
@@ -102,7 +108,13 @@ with image_tab:
 with video_tab:
     uploaded_video = st.file_uploader("Upload a road video", type=["mp4", "avi", "mov"], key="road_video")
     if uploaded_video is not None:
-        st.video(uploaded_video.getvalue())
+        video_bytes = uploaded_video.getvalue()
+        video_key = hashlib.sha256(video_bytes).hexdigest()
+        if st.session_state.get("video_source_key") != video_key:
+            st.session_state.pop("processed_video", None)
+            st.session_state.pop("processed_video_meta", None)
+            st.session_state["video_source_key"] = video_key
+        st.video(video_bytes)
         if st.button("Process video", type="primary", key="process_video"):
             suffix = Path(uploaded_video.name).suffix.lower() or ".mp4"
             try:
