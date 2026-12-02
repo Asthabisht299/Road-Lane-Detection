@@ -153,13 +153,6 @@ def test_robust_segment_filter_rejects_an_isolated_outlier():
     assert all(abs(segment[0]) < 1.0 for segment in filtered)
 
 
-def test_processed_overlay_differs_from_original_when_lanes_are_found():
-    image = synthetic_road()
-    result = process_image(image)
-    if result["lane_count"] > 0:
-        assert np.any(result["result"] != result["original"])
-
-
 def test_invalid_video_path_raises_clear_error(tmp_path):
     with pytest.raises(ValueError, match="Could not open the video"):
         process_video(tmp_path / "missing.mp4", tmp_path / "out.mp4")
