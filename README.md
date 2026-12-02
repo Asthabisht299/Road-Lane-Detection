@@ -16,7 +16,8 @@ The application accepts a road image or video, applies a sequence of image-proce
 - Intermediate views: grayscale, blurred image, Canny edges, ROI mask and masked edges.
 - Three honest outcomes: both lane boundaries, one boundary, or no clear boundary.
 - Download processed image and video.
-- Robust slope/intercept outlier filtering for candidate line segments.\n- Automated tests for core image processing, outlier filtering and parameter validation.
+- Robust slope/intercept outlier filtering for candidate line segments.
+- Automated tests for core image processing, outlier filtering and parameter validation.
 
 ## Technology
 
