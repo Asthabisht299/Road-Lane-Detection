@@ -6,7 +6,13 @@ import cv2
 import numpy as np
 import pytest
 
-from lane_detection import LaneConfig, make_roi_mask, process_image, process_video
+from lane_detection import (
+    LaneConfig,
+    _robust_segments,
+    make_roi_mask,
+    process_image,
+    process_video,
+)
 
 
 def synthetic_road(width=640, height=360):
@@ -28,7 +34,7 @@ def test_process_image_returns_all_expected_stages():
     expected_keys = {
         "original", "grayscale", "blurred", "edges", "roi_mask",
         "roi_edges", "result", "left_lane", "right_lane",
-        "lane_count", "status",
+        "lane_count", "status", "hough_segment_count",
     }
     assert expected_keys.issubset(result)
     assert result["original"].shape == image.shape
@@ -36,6 +42,7 @@ def test_process_image_returns_all_expected_stages():
     for key in ("grayscale", "blurred", "edges", "roi_mask"):
         assert result[key].shape == image.shape[:2]
     assert result["roi_edges"].shape == image.shape
+    assert result["hough_segment_count"] >= 0
 
 
 def test_process_image_accepts_grayscale_input():
@@ -132,6 +139,25 @@ def test_lane_count_and_status_are_consistent():
         0: "No clear lane boundaries detected",
     }
     assert result["status"] == expected[count]
+
+
+def test_robust_segment_filter_rejects_an_isolated_outlier():
+    segments = [
+        (-0.70, 430.0, 120.0),
+        (-0.72, 432.0, 150.0),
+        (-0.69, 428.0, 110.0),
+        (-2.80, 40.0, 180.0),
+    ]
+    filtered = _robust_segments(segments, width=640)
+    assert len(filtered) == 3
+    assert all(abs(segment[0]) < 1.0 for segment in filtered)
+
+
+def test_processed_overlay_differs_from_original_when_lanes_are_found():
+    image = synthetic_road()
+    result = process_image(image)
+    if result["lane_count"] > 0:
+        assert np.any(result["result"] != result["original"])
 
 
 def test_invalid_video_path_raises_clear_error(tmp_path):
