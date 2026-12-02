@@ -27,16 +27,28 @@ class LaneConfig:
     overlay_alpha: float = 0.85
 
     def validate(self) -> None:
+        integer_parameters = {
+            "Canny lower threshold": self.canny_low,
+            "Canny upper threshold": self.canny_high,
+            "Gaussian blur kernel": self.blur_kernel,
+            "Hough threshold": self.hough_threshold,
+            "Minimum line length": self.min_line_length,
+            "Maximum line gap": self.max_line_gap,
+        }
+        for label, value in integer_parameters.items():
+            if isinstance(value, bool) or not isinstance(value, (int, np.integer)):
+                raise ValueError(f"{label} must be an integer.")
+
         if not (0 <= self.canny_low < self.canny_high <= 255):
             raise ValueError("Canny thresholds must satisfy 0 <= lower < upper <= 255.")
-        if not isinstance(self.blur_kernel, int) or self.blur_kernel < 1 or self.blur_kernel % 2 == 0:
+        if self.blur_kernel < 1 or self.blur_kernel % 2 == 0:
             raise ValueError("Gaussian blur kernel must be a positive odd integer.")
-        if not (0.1 <= self.roi_top <= 0.95):
-            raise ValueError("ROI top must be between 0.1 and 0.95.")
+        if not np.isfinite(self.roi_top) or not (0.1 <= self.roi_top <= 0.95):
+            raise ValueError("ROI top must be a finite number between 0.1 and 0.95.")
         if self.hough_threshold < 1 or self.min_line_length < 1 or self.max_line_gap < 0:
             raise ValueError("Hough threshold and minimum line length must be positive; gap cannot be negative.")
-        if not (0.0 <= self.overlay_alpha <= 1.0):
-            raise ValueError("Overlay alpha must be between 0 and 1.")
+        if not np.isfinite(self.overlay_alpha) or not (0.0 <= self.overlay_alpha <= 1.0):
+            raise ValueError("Overlay alpha must be a finite number between 0 and 1.")
 
 
 def _validate_image(image: np.ndarray) -> np.ndarray:
@@ -46,6 +58,8 @@ def _validate_image(image: np.ndarray) -> np.ndarray:
     if image.dtype != np.uint8:
         raise ValueError("Input image must use uint8 pixel values.")
     if image.ndim == 2:
+        if image.shape[0] < 2 or image.shape[1] < 2:
+            raise ValueError("Input image must be at least 2 pixels wide and high.")
         return cv2.cvtColor(image, cv2.COLOR_GRAY2BGR)
     if image.ndim != 3 or image.shape[2] not in (3, 4):
         raise ValueError("Expected a grayscale, BGR, or BGRA image.")
@@ -58,13 +72,16 @@ def _validate_image(image: np.ndarray) -> np.ndarray:
 
 def make_roi_mask(image_shape: tuple[int, ...], top_fraction: float = 0.58) -> np.ndarray:
     """Create a filled trapezoid mask for the likely road area."""
-    if len(image_shape) < 2:
+    if not isinstance(image_shape, (tuple, list)) or len(image_shape) < 2:
         raise ValueError("Image shape must contain height and width.")
-    height, width = int(image_shape[0]), int(image_shape[1])
+    try:
+        height, width = int(image_shape[0]), int(image_shape[1])
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError("Image dimensions must be valid integers.") from exc
     if height < 2 or width < 2:
         raise ValueError("Image dimensions must be at least 2 by 2.")
-    if not (0.1 <= top_fraction <= 0.95):
-        raise ValueError("ROI top must be between 0.1 and 0.95.")
+    if not np.isfinite(top_fraction) or not (0.1 <= top_fraction <= 0.95):
+        raise ValueError("ROI top must be a finite number between 0.1 and 0.95.")
     top_y = min(height - 1, max(0, int(height * top_fraction)))
     polygon = np.array([[
         (int(width * 0.08), height - 1),
