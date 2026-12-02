@@ -1,64 +1,147 @@
 # Road Lane Detection Using Edge Detection
 
-A B.Tech CSE Digital Image Processing project for detecting approximate road-lane boundaries in images and videos using classical computer vision.
+A Python-based Digital Image Processing project that identifies approximate left and right road-lane boundaries in road images and videos using classical computer vision.
 
-## Features
-- Upload JPG, JPEG, and PNG road images and inspect intermediate processing stages.
-- Upload MP4, AVI, and MOV videos for frame-by-frame lane overlay and MP4 download.
-- Tune Canny thresholds, Gaussian blur kernel, ROI position, and Hough parameters.
-- Honest status: both boundaries, one boundary, or no clear boundaries.
-- Download processed image and video results.
+> **Academic/demo use only.** This project is not an autonomous-driving, driver-assistance, or road-safety system.
 
-## Stack
-Python 3.10+, OpenCV, NumPy, Pillow, Streamlit, pytest.
+## Project overview
 
-## Setup (Windows PowerShell)
+The application accepts a road image or video, applies a sequence of image-processing operations, estimates lane boundaries, and displays a green overlay. The image workflow also exposes intermediate stages so the processing can be studied and demonstrated.
+
+### Main features
+
+- Image input: JPG, JPEG and PNG.
+- Video input: MP4, AVI and MOV; processes frames and exports an MP4.
+- Configurable Canny thresholds, Gaussian kernel, ROI position and Hough parameters.
+- Intermediate views: grayscale, blurred image, Canny edges, ROI mask and masked edges.
+- Three honest outcomes: both lane boundaries, one boundary, or no clear boundary.
+- Download processed image and video.
+- Automated tests for core image processing and parameter validation.
+
+## Technology
+
+| Technology | Purpose |
+|---|---|
+| Python 3.10+ | Application language |
+| OpenCV | Image processing, Hough transform and video I/O |
+| NumPy | Image arrays and numerical calculations |
+| Streamlit | Interactive web interface |
+| pytest | Automated tests |
+
+## Project structure
+
+```text
+Road-Lane-Detection/
+├── app.py
+├── lane_detection.py
+├── requirements.txt
+├── README.md
+├── REPORT.md
+├── .gitignore
+├── assets/
+│   └── README.md
+├── docs/
+│   └── .gitkeep
+├── output/
+│   └── .gitkeep
+└── tests/
+    └── test_lane_detection.py
+```
+
+The editable report and presentation can be added under `docs/` after the student has supplied their verified personal details and genuine screenshots/results.
+
+## Setup on Windows (PowerShell)
+
+Open the repository folder in VS Code, then run:
+
 ```powershell
 py -3.10 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
-If PowerShell blocks activation, run `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` in that terminal, then activate again.
 
-## Run
+If PowerShell blocks virtual-environment activation, run this only in the current terminal and activate again:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\.venv\Scripts\Activate.ps1
+```
+
+If the `py -3.10` launcher is unavailable, install Python 3.10 or later and use `python -m venv .venv`.
+
+## Run the application
+
 ```powershell
 streamlit run app.py
 ```
 
-## Processing pipeline
-1. Grayscale conversion reduces BGR colour channels to intensity.
-2. Gaussian blur suppresses small noise and texture variations.
-3. Canny edge detection applies gradient calculation, non-maximum suppression, double thresholding, and hysteresis.
-4. A trapezoidal ROI mask keeps edge pixels in the likely road area.
-5. `cv2.HoughLinesP()` extracts segments; slope separates left/right candidates and segment-length weighting estimates representative lane boundaries.
-6. Green lane lines are blended with the source image.
+Streamlit prints a local URL (usually `http://localhost:8501`). Open it in your browser.
 
-## Tests
+### Image workflow
+
+1. Open **Image detection** and upload a road image.
+2. Adjust settings in the sidebar if necessary.
+3. Select **Detect lanes in image**.
+4. Review the original image, result and intermediate stages.
+5. Download the processed image if required.
+
+### Video workflow
+
+1. Open **Video detection** and upload a supported video.
+2. Select **Process video**.
+3. Wait for frame-by-frame processing to finish.
+4. Preview and download the generated MP4.
+
+## Image-processing methodology
+
+1. **Input validation:** accepts grayscale, BGR or BGRA uint8 images and converts them to BGR.
+2. **Grayscale conversion:** reduces the colour image to one intensity channel.
+3. **Gaussian smoothing:** uses a configurable odd-sized Gaussian kernel (default 5×5) to suppress small noise.
+4. **Canny edge detection:** default lower and upper thresholds are 50 and 150.
+5. **Region of Interest (ROI):** applies a trapezoidal mask to focus on the likely road region.
+6. **Probabilistic Hough transform:** `cv2.HoughLinesP` extracts candidate line segments from the masked edge image.
+7. **Lane classification and fitting:** segments are filtered by slope; negative-slope candidates are grouped as left and positive-slope candidates as right. Segment lengths are used as weights when fitting representative lines, which are extrapolated through the selected road region.
+8. **Overlay and status:** fitted boundaries are drawn in green and blended with the original image. The status reflects whether zero, one or two boundaries were fitted.
+
+### Default parameters
+
+| Parameter | Default | Meaning |
+|---|---:|---|
+| Canny lower threshold | 50 | Lower hysteresis threshold |
+| Canny upper threshold | 150 | Upper hysteresis threshold |
+| Gaussian kernel | 5×5 | Smoothing window |
+| ROI top fraction | 0.58 | Vertical position of trapezoid top |
+| Hough threshold | 30 | Minimum accumulator votes |
+| Minimum line length | 35 px | Minimum accepted Hough segment |
+| Maximum line gap | 100 px | Maximum gap joined between segments |
+
+## Run tests
+
 ```powershell
 pytest -q
 ```
-Tests cover image processing, dimensions, intermediate stages, grayscale input, invalid image data, Canny thresholds, and Gaussian kernel validation. Test video processing by uploading a short clip in the app.
 
-## Structure
-```text
-app.py
-lane_detection.py
-requirements.txt
-README.md
-REPORT.md
-.gitignore
-assets/
-tests/test_lane_detection.py
-output/.gitkeep
-docs/project_report.docx
-docs/project_presentation.pptx
-```
+The test suite uses synthetic images and checks result dimensions, intermediate outputs, grayscale input, invalid input, threshold/kernel validation and ROI mask values. A passing unit test does not establish real-world detection accuracy. Record actual test output and screenshots from your own machine in the academic submission.
 
 ## Limitations
-This classical method assumes visible lane markings and a reasonably stable forward-facing camera. Shadows, worn markings, curves, intersections, rain, night scenes, and unusual camera angles can reduce accuracy. It is an educational demonstration, not a certified driver-assistance system.
 
-## Future improvements
-Curved-lane fitting, temporal smoothing, perspective transformation, adaptive ROI, and evaluation on labelled road-scene datasets.
+- The algorithm assumes visible lane markings and a reasonably forward-facing camera.
+- Shadows, glare, worn markings, road repairs, curves, intersections, rain, night scenes and unusual camera angles may cause missed or incorrect lines.
+- The fixed trapezoidal ROI may need adjustment for different camera positions.
+- Slope-based straight-line fitting does not model curved lanes or complex road geometry.
+- Video processing is frame-by-frame and does not use temporal tracking or smoothing.
+- No labelled dataset evaluation or safety validation is included.
 
-Add genuine screenshots and actual observations from your own run to the academic report; do not claim unrun results.
+## Future enhancements
+
+- Curved-lane fitting with polynomial models.
+- Perspective transformation / bird's-eye view.
+- Temporal smoothing and tracking between frames.
+- Adaptive ROI and lighting compensation.
+- Evaluation against a labelled road-lane dataset using suitable metrics.
+- Optional deep-learning comparison, clearly separated from the classical pipeline.
+
+## Academic integrity note
+
+Do not insert invented accuracy percentages, dataset results, screenshots, hardware specifications, or claims that tests were run when they were not. Update `REPORT.md` with your actual name, roll number, institution, supervisor, execution environment, screenshots and observed results.
