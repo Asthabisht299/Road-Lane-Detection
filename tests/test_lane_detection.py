@@ -79,6 +79,10 @@ def test_invalid_images_raise_value_error(image):
         LaneConfig(min_line_length=0),
         LaneConfig(max_line_gap=-1),
         LaneConfig(overlay_alpha=1.5),
+        LaneConfig(canny_low=50.5, canny_high=150),
+        LaneConfig(hough_threshold=True),
+        LaneConfig(roi_top=float("nan")),
+        LaneConfig(overlay_alpha=float("inf")),
     ],
 )
 def test_invalid_configurations_raise_value_error(config):
@@ -98,6 +102,16 @@ def test_roi_mask_is_binary_and_has_expected_dimensions():
 def test_invalid_roi_dimensions_raise(shape):
     with pytest.raises(ValueError):
         make_roi_mask(shape)
+
+
+def test_non_finite_roi_fraction_is_rejected():
+    with pytest.raises(ValueError):
+        make_roi_mask((360, 640), float("nan"))
+
+
+def test_tiny_grayscale_image_is_rejected():
+    with pytest.raises(ValueError):
+        process_image(np.zeros((1, 20), dtype=np.uint8))
 
 
 def test_blank_image_reports_no_detected_lanes():
