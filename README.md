@@ -73,7 +73,7 @@ If the `py -3.10` launcher is unavailable, install Python 3.10 or later and use 
 ## Run the application
 
 ```powershell
-streamlit run app.py
+python -m streamlit run app.py
 ```
 
 Streamlit prints a local URL (usually `http://localhost:8501`). Open it in your browser.
@@ -119,7 +119,7 @@ Streamlit prints a local URL (usually `http://localhost:8501`). Open it in your 
 ## Run tests
 
 ```powershell
-pytest -q
+python -m pytest -q
 ```
 
 The test suite uses synthetic images and checks result dimensions, intermediate outputs, grayscale input, invalid input, threshold/kernel validation and ROI mask values. A passing unit test does not establish real-world detection accuracy. Record actual test output and screenshots from your own machine in the academic submission.
